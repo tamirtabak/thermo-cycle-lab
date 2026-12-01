@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from thermo import SOLVERS, InputError, solve
+from thermo.optimize import optimize
 
 app = FastAPI(title="Thermo Cycle Lab")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -35,6 +36,14 @@ def api_solve(req: SolveRequest) -> dict:
         raise HTTPException(status_code=422, detail=str(e))
     except ValueError as e:  # CoolProp out-of-range
         raise HTTPException(status_code=422, detail=f"Property lookup failed: {e}")
+
+
+@app.post("/api/optimize")
+def api_optimize(req: SolveRequest) -> dict:
+    try:
+        return optimize(req.cycle, req.inputs)
+    except InputError as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
 
 # Serve the built front end when present (frontend/dist)

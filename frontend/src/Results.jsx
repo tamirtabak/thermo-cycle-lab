@@ -75,7 +75,7 @@ export function MoreMetrics({ case: c, skip }) {
   )
 }
 
-export function StateTable({ case: c, tUnit, highlight }) {
+export function StateTable({ case: c, tUnit, highlight, onTable, expandAll }) {
   const [open, setOpen] = useState(null) // {id, prop|null}
   const toggle = (id, prop) =>
     setOpen(open && open.id === id && open.prop === prop ? null : { id, prop })
@@ -103,15 +103,20 @@ export function StateTable({ case: c, tUnit, highlight }) {
                     onClick={() => s.steps[col.k] && toggle(s.id, col.k)}
                   >
                     {fmtVal(s[col.k], col.nd)}
+                    {onTable && col.k === 'h' && (
+                      <button className="tbl-btn" title="Show in the steam tables" onClick={(e) => { e.stopPropagation(); onTable(s) }}>
+                        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M1.5 6.5h13M1.5 10h13M6 6.5v7" stroke="currentColor" strokeWidth="1.2" /></svg>
+                      </button>
+                    )}
                   </td>
                 ))}
                 <td className="f" onClick={() => toggle(s.id, null)}>{open?.id === s.id ? '▾' : 'ƒ'}</td>
               </tr>
-              {open?.id === s.id && (
+              {(expandAll || open?.id === s.id) && (
                 <tr>
                   <td colSpan={COLS.length + 2} className="steps-cell">
                     <div className="steps-head">{s.label}{s.phase ? ` · ${s.phase}` : ''}</div>
-                    {(open.prop ? [open.prop] : COLS.map((x) => x.k)).filter((k) => s.steps[k]).map((k) => (
+                    {(!expandAll && open.prop ? [open.prop] : COLS.map((x) => x.k)).filter((k) => s.steps[k]).map((k) => (
                       <Tex key={k} src={s.steps[k]} />
                     ))}
                   </td>

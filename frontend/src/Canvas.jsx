@@ -3,7 +3,7 @@ import { ICONS } from './Icons.jsx'
 import { COMPONENTS } from './cycles.js'
 
 const W = 800
-const H = 460
+const H = 500
 const NW = 104
 const NH = 84
 
@@ -42,24 +42,52 @@ function route(a, b, mid) {
   return { d: `M${a.x} ${sy} V${b.y} H${ex}`, cx: a.x, cy: b.y }
 }
 
-// Arrow + value for the energy crossing a component boundary
+// Arrows + values for the energy crossing a component boundary.
+// en: { kind, text, sub, fuel?, loss? }; top: node sits in the upper half
 function EnergyTag({ en, top }) {
   const cls = { heat_in: 'q-in', heat_out: 'q-out', work_out: 'w-out', work_in: 'w-in' }[en.kind]
+  const out = []
   if (en.kind === 'heat_in' || en.kind === 'heat_out') {
-    const above = top // draw on the outside of the loop
     const inward = en.kind === 'heat_in'
-    const [y0, y1] = above ? [-34, -6] : [NH + 30, NH + 4]
+    const [y0, y1] = top ? [-36, -6] : [NH + 34, NH + 4]
     const d = inward ? `M${NW / 2} ${y0} V${y1}` : `M${NW / 2} ${y1} V${y0}`
-    return (<g className={cls}><path d={d} markerEnd={`url(#arr-${cls})`} /><text x={NW / 2 + 8} y={above ? -22 : NH + 24}>{en.text}</text></g>)
+    const ty = top ? -24 : NH + 20
+    out.push(
+      <g key="q" className={cls}>
+        <path d={d} markerEnd={`url(#arr-${cls})`} />
+        <text x={NW / 2 + 8} y={ty}>{en.text}</text>
+        {en.sub && <text className="sub" x={NW / 2 + 8} y={ty + 13}>{en.sub}</text>}
+      </g>,
+    )
+  } else if (en.kind === 'work_out' || en.kind === 'work_in') {
+    const d = en.kind === 'work_out' ? `M${NW - 14} ${NH + 4} V${NH + 32}` : `M${NW - 14} ${NH + 32} V${NH + 6}`
+    out.push(
+      <g key="w" className={cls}>
+        <path d={d} markerEnd={`url(#arr-${cls})`} />
+        <text x={NW - 6} y={NH + 20}>{en.text}</text>
+        {en.sub && <text className="sub" x={NW - 6} y={NH + 33}>{en.sub}</text>}
+      </g>,
+    )
   }
-  if (en.kind === 'work_out')
-    return (<g className={cls}><path d={`M${NW - 14} ${NH + 4} V${NH + 30}`} markerEnd={`url(#arr-${cls})`} /><text x={NW - 6} y={NH + 24}>{en.text}</text></g>)
-  if (en.kind === 'work_in')
-    return (<g className={cls}><path d={`M${NW - 14} ${NH + 30} V${NH + 6}`} markerEnd={`url(#arr-${cls})`} /><text x={NW - 6} y={NH + 24}>{en.text}</text></g>)
-  return null
+  if (en.fuel)
+    out.push(
+      <g key="f" className="fuel">
+        <path d={`M-52 16 H-3`} markerEnd="url(#arr-fuel)" />
+        <text x={-8} y={9} textAnchor="end">{en.fuel}</text>
+        {en.fuelSub && <text className="sub" x={-8} y={31} textAnchor="end">{en.fuelSub}</text>}
+      </g>,
+    )
+  if (en.loss)
+    out.push(
+      <g key="l" className="loss">
+        <path d={`M${NW + 2} 72 H${NW + 40}`} markerEnd="url(#arr-loss)" />
+        <text x={NW + 6} y={88}>{en.loss}</text>
+      </g>,
+    )
+  return <>{out}</>
 }
 
-export default function Canvas({ nodes, edges, setNodes, setEdges, selected, setSelected, badges, energy, etaText, onDropType }) {
+export default function Canvas({ nodes, edges, setNodes, setEdges, selected, setSelected, badges, energy, etaText, onDropType, stateText = {}, readOnly }) {
   const svgRef = useRef(null)
   const [drag, setDrag] = useState(null) // {id, ox, oy} | {link: fromId, x, y}
 
@@ -107,7 +135,7 @@ export default function Canvas({ nodes, edges, setNodes, setEdges, selected, set
         <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="var(--pipe)" />
         </marker>
-        {[['q-in', 'var(--hot)'], ['q-out', 'var(--cold)'], ['w-out', 'var(--work)'], ['w-in', 'var(--ink)']].map(([k, c]) => (
+        {[['q-in', 'var(--hot)'], ['q-out', 'var(--cold)'], ['w-out', 'var(--work)'], ['w-in', 'var(--ink)'], ['fuel', 'var(--fuel)'], ['loss', 'var(--mute)']].map(([k, c]) => (
           <marker key={k} id={`arr-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
             <path d="M0 0 L10 5 L0 10 z" fill={c} />
           </marker>
@@ -131,6 +159,17 @@ export default function Canvas({ nodes, edges, setNodes, setEdges, selected, set
                 <text y="5" textAnchor="middle">{badge}</text>
               </g>
             )}
+            {badge && stateText[badge] && (() => {
+              const sx = Math.sign(r.cx - mid.x) || 1
+              const sy = Math.sign(r.cy - mid.y) || 1
+              const lines = stateText[badge]
+              const y0 = r.cy + sy * 22 + (sy < 0 ? -(lines.length - 1) * 13 : 8)
+              return (
+                <text className="st-lab" x={r.cx + sx * 4} y={y0} textAnchor={sx > 0 ? 'start' : 'end'}>
+                  {lines.map((l, i) => <tspan key={i} x={r.cx + sx * 4} dy={i ? 13 : 0} className={l.cls}>{l.t}</tspan>)}
+                </text>
+              )
+            })()}
           </g>
         )
       })}

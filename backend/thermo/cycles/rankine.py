@@ -14,7 +14,7 @@ DEFAULTS = {
 }
 
 
-def _case(p: dict, eta_p: float, eta_t: float, real: bool) -> CaseResult:
+def _case(p: dict, eta_p: float, eta_t: float, real: bool, light: bool = False) -> CaseResult:
     w = WATER
     Ph, Pl = p["P_high"], p["P_low"]
     states: list[State] = []
@@ -126,6 +126,8 @@ def _case(p: dict, eta_p: float, eta_t: float, real: bool) -> CaseResult:
                       eta_heat=p["eta_boiler"], LHV=p.get("LHV"),
                       m_fuel=p.get("m_fuel"), fluid_word="steam")
 
+    if light:
+        return CaseResult(states, m, [])
     paths = [
         {"from": "1", "to": "2", "kind": "pump", **_line(s1, s2)},
         {"from": "2", "to": "3", "kind": "heat_in", **w.isobar(Ph, s2.h, s3.h)},

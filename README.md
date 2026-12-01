@@ -51,6 +51,11 @@ Every push to `main` redeploys, and every branch or PR gets its own preview URL.
 - Drag parts from the palette, drag them around, and drag a part's ● handle onto another part to connect it. `Delete` removes the selected part or pipe. **Reset** restores the standard cycle.
 - Toggle **Real / Ideal**. Isentropic states (2s, 4s) are greyed.
 - Click any table value, KPI or result row to see its derivation.
+- Rankine: the ▦ button next to each h opens the scanned steam table page with the rows used marked in red, redoes the interpolation and compares it with the app's IAPWS-95 value.
+- Out-of-range inputs: values past practical limits get a yellow warning under the field; values past the tables or the physics are refused (`backend/thermo/limits.py`).
+- **Optimize cycle** tests each input one realistic step and then pushes them all together inside practical limits (`backend/thermo/optimize.py`). Flow rates only scale the plant, so they never change η.
+- **Save / Open** keeps projects in this browser (all five cycles); **Download file** / **Open file** move them as JSON. The last session also restores itself on reload.
+- **Export PDF** opens a report preview (flow sheet, inputs, diagrams, stages, state tables, all derivations); use *Print / Save as PDF*.
 
 ## Layout
 
@@ -58,13 +63,18 @@ Every push to `main` redeploys, and every branch or PR gets its own preview URL.
 backend/thermo/core.py            State, Metric, result containers, fuel/power sizing
 backend/thermo/fluids.py          CoolProp wrapper (water, R134a) + constant-cp ideal gas
 backend/thermo/cycles/*.py        one solver per cycle; every value records its LaTeX step
-backend/api.py                    FastAPI: POST /api/solve {cycle, inputs}
+backend/thermo/limits.py          input range warnings and hard limits
+backend/thermo/optimize.py        sensitivity per input + best settings within limits
+backend/api.py                    FastAPI: POST /api/solve and /api/optimize {cycle, inputs}
 backend/tests/                    regression tests (course examples, Cengel, table checks)
 data/tables/                      course PDF tables extracted to CSV (tools/extract_tables.py)
 frontend/src/cycles.js            cycle templates: parts, pipes, state numbers, input fields
 frontend/src/Canvas.jsx           drag-and-drop flow sheet
 frontend/src/Results.jsx          KPIs, state table, LaTeX steps (KaTeX)
-frontend/src/Chart.jsx            T-s and P-h diagrams with saturation dome
+frontend/src/Chart.jsx            T-s, P-h and P-v diagrams, shaded net-work area
+frontend/src/tables.js            steam table lookup (which rows, interpolation)
+frontend/public/tables/           scanned steam table pages + cell index (tools/index_tables.py)
+frontend/src/Report.jsx           printable report; Project.jsx save/open; Optimize.jsx
 ```
 
 ## Property data
