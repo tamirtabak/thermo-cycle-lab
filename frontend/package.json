@@ -1,0 +1,21 @@
+{
+  "name": "thermo-cycle-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "copy-py": "node scripts/copy-py.mjs",
+    "dev": "npm run copy-py && vite",
+    "build": "npm run copy-py && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "katex": "0.16.11",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "vite": "5.4.11"
+  }
+}
