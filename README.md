@@ -26,6 +26,20 @@ For front-end development, run `uvicorn api:app --reload --port 8000` in `backen
 
 **No server?** `frontend/dist` also works as a static site: when `/api` is missing, the app loads the same Python solver into the browser with Pyodide (which ships CoolProp) from the jsDelivr CDN.
 
+## Deploy on Cloudflare Pages (static)
+
+Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → `thermo-cycle-lab`, then:
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Root directory | `frontend` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Environment variable | `NODE_VERSION` = `22` |
+
+Every push to `main` redeploys, and every branch or PR gets its own preview URL. Pages has no Python server, so the app runs the solver in the browser (Pyodide + CoolProp, about 15–20 MB on the first load, cached afterwards).
+
 ## Using it
 
 - Pick a cycle tab. The standard flow sheet loads with numbered state points on the pipes.
