@@ -104,7 +104,7 @@ def _stages(cycle: str, case: dict) -> list[dict]:
             power = mdot * val
             letter = r"\dot W" if kind.startswith("work") else r"\dot Q"
             eqs.append(rf"{letter}_{{{a}{b}}}=\dot m\,{sym or 'q'}={fmt(mdot)}\cdot{fmt(val)}={fmt(power)}\ kW")
-        out.append({"from": a, "to": b, "name": name, "role": role, "kind": kind,
+        out.append({"from": a, "to": b, "name": name, "role": role, "kind": kind, "sym": sym,
                     "value": val, "power": power, "process": proc, "eqs": eqs})
     return out
 

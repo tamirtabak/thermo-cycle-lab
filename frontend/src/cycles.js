@@ -64,7 +64,11 @@ export const CYCLES = {
     states: ['2', '3', '4', '1'], // state on pipe leaving each loop member
     heat: { boiler: 'in', condenser: 'out' },
     fields: {
-      pump: [{ key: 'eta_pump', label: 'η pump', unit: '–' }],
+      pump: [
+        { key: 'P_low', label: 'P in', unit: 'kPa' },
+        { key: 'P_high', label: 'P out', unit: 'kPa' },
+        { key: 'eta_pump', label: 'η pump', unit: '–' },
+      ],
       boiler: [
         { key: 'P_high', label: 'P', unit: 'kPa' },
         { key: 'T_high', label: 'T out', unit: '°C', optional: true, hint: 'blank = sat. vapour' },
@@ -75,7 +79,7 @@ export const CYCLES = {
       plant: [scaleChoice('steam'), ...fuelFields],
     },
     defaults: { P_high: 10000, T_high: 550, P_low: 10, eta_pump: 0.8, eta_turbine: 0.85, eta_boiler: 0.9, scale: 'W_net', W_net: 100000, fuel: 'lng', LHV: 42000 },
-    kpis: ['eta_th', 'w_net', 'q_in', 'bwr'],
+    kpis: ['eta_th', 'eta_overall', 'w_net', 'q_in', 'bwr'],
   },
   brayton: {
     name: 'Brayton',
@@ -105,7 +109,7 @@ export const CYCLES = {
       plant: [...gasFields, scaleChoice('air'), ...fuelFields],
     },
     defaults: { P1: 100, T1: 300, rp: 10, T3: 1400, eta_c: 0.85, eta_t: 0.88, eta_comb: 0.98, gas: 'air', scale: 'W_net', W_net: 50000, fuel: 'lng', LHV: 42000 },
-    kpis: ['eta_th', 'w_net', 'q_in', 'bwr'],
+    kpis: ['eta_th', 'eta_overall', 'w_net', 'q_in', 'bwr'],
   },
   otto: {
     name: 'Otto',
@@ -135,7 +139,7 @@ export const CYCLES = {
       plant: [...gasFields, { key: 'eta_comb', label: 'η comb.', unit: '–' }, scaleChoice('air'), ...fuelFields],
     },
     defaults: { P1: 100, T1: 300, r: 8, heatin: 'q_in', q_in: 1800, T3: 2500, eta_c: 1, eta_e: 1, eta_comb: 1, gas: 'air', scale: 'W_net', W_net: 100, fuel: 'gasoline', LHV: 44000 },
-    kpis: ['eta_th', 'w_net', 'q_in', 'mep'],
+    kpis: ['eta_th', 'eta_overall', 'w_net', 'q_in', 'mep'],
   },
   diesel: {
     name: 'Diesel',
@@ -165,7 +169,7 @@ export const CYCLES = {
       plant: [...gasFields, { key: 'eta_comb', label: 'η comb.', unit: '–' }, scaleChoice('air'), ...fuelFields],
     },
     defaults: { P1: 100, T1: 300, r: 18, heatin: 'rc', rc: 2, T3: 2000, eta_c: 1, eta_e: 1, eta_comb: 1, gas: 'air', scale: 'W_net', W_net: 100, fuel: 'diesel', LHV: 43000 },
-    kpis: ['eta_th', 'w_net', 'q_in', 'mep'],
+    kpis: ['eta_th', 'eta_overall', 'w_net', 'q_in', 'mep'],
   },
   refrigeration: {
     name: 'Refrigeration',

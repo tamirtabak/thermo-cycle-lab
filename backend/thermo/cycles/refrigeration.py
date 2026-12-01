@@ -13,7 +13,7 @@ DEFAULTS = {"P_evap": 140.0, "P_cond": 800.0, "eta_c": 0.80,
             "superheat": 0.0, "subcool": 0.0, "Q_L": 10.0, "m_dot": None}
 
 
-def _case(p: dict, ec: float, real: bool) -> CaseResult:
+def _case(p: dict, ec: float, real: bool, light: bool = False) -> CaseResult:
     f = R134A
     Pe, Pc = p["P_evap"], p["P_cond"]
     se, sc = float(p["superheat"]), float(p["subcool"])
@@ -90,6 +90,8 @@ def _case(p: dict, ec: float, real: bool) -> CaseResult:
         m.append(Metric("Q_H_dot", "Heat rejected", md * qH, "kW", rf"\dot Q_H=\dot m\,q_H={fmt(md*qH)}\ kW"))
         m.append(Metric("tons", "Capacity", QL / 3.517, "ton", rf"\frac{{{fmt(QL)}}}{{3.517}}={fmt(QL/3.517)}\ \text{{tons}}"))
 
+    if light:
+        return CaseResult(states, m, [])
     paths = [
         {"from": "1", "to": "2", "kind": "compressor", "T": [s1.T, s2.T], "s": [s1.s, s2.s], "P": [s1.P, s2.P], "h": [s1.h, s2.h]},
         {"from": "2", "to": "3", "kind": "heat_out", **f.isobar(Pc, s2.h, s3.h)},

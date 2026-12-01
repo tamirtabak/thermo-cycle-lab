@@ -119,7 +119,9 @@ def flow_metrics(w_net: float, q_in: float, *, W_dot: float | None,
         out.append(Metric("m_dot", f"ṁ {fluid_word}", m, "kg/s",
                           rf"\dot m=\frac{{\dot W_{{net}}}}{{w_{{net}}}}=\frac{{{fmt(W_dot)}}}{{{fmt(w_net)}}}={fmt(m)}\ \tfrac{{kg}}{{s}}"))
     elif m_dot:
-        m = m_dot
+        m = float(m_dot)
+        out.append(Metric("m_dot", f"ṁ {fluid_word}", m, "kg/s",
+                          rf"\dot m={fmt(m)}\ \tfrac{{kg}}{{s}}\ \text{{(given)}}"))
     elif m_fuel and LHV:
         Q = m_fuel * LHV * eh
         m = Q / q_in

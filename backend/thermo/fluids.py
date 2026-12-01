@@ -138,12 +138,13 @@ class IdealGas:
                      s=self.s(T, P), phase="gas")
 
     def path(self, a: State, b: State, kind: str, n: int = 30) -> dict:
-        """Process line between two states.
+        """Process line between two states, with T, s, P, h and v points.
 
-        kind: 'P' constant pressure, 'v' constant volume, 'line' straight in T-s
-        (isentropic or irreversible compression/expansion drawn as a chord).
+        kind: 'P' constant pressure, 'v' constant volume, 'line' polytropic
+        P v^n = const through both end states (exactly isentropic when the
+        ends have equal s; a smooth stand-in for the real process otherwise).
         """
-        out = {"T": [], "s": [], "P": [], "h": []}
+        out = {"T": [], "s": [], "P": [], "h": [], "v": []}
         for i in range(n + 1):
             f = i / n
             if kind == "P":
@@ -153,15 +154,12 @@ class IdealGas:
                 T = a.T + (b.T - a.T) * f
                 P = self.R * T / a.v
             else:
-                T = a.T + (b.T - a.T) * f
                 P = a.P * (b.P / a.P) ** f
-                if kind == "line":
-                    s = a.s + (b.s - a.s) * f
-                    out["T"].append(T); out["s"].append(s)
-                    out["P"].append(P); out["h"].append(self.cp * T)
-                    continue
+                v = a.v * (b.v / a.v) ** f
+                T = P * v / self.R
             out["T"].append(T); out["s"].append(self.s(T, P))
             out["P"].append(P); out["h"].append(self.cp * T)
+            out["v"].append(self.R * T / P)
         return out
 
 
