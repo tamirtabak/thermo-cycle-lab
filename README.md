@@ -26,7 +26,11 @@ For front-end development, run `uvicorn api:app --reload --port 8000` in `backen
 
 **No server?** `frontend/dist` also works as a static site: when `/api` is missing, the app loads the same Python solver into the browser with Pyodide (which ships CoolProp) from the jsDelivr CDN.
 
-## Deploy on Cloudflare Pages (static)
+## Deploy on Cloudflare
+
+**Workers (connected to Git):** `wrangler.jsonc` at the repo root builds the front end and serves `frontend/dist` as static assets. Leave the root directory empty and the deploy command as `npx wrangler deploy`.
+
+**Pages (alternative):**
 
 Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → `thermo-cycle-lab`, then:
 
