@@ -187,6 +187,7 @@ def _piston_case(kind: str, p: dict, g: IdealGas, ec: float, ee: float, real: bo
         qin = cp * (T3 - T2)
         qin_tx = rf"q_{{in}}=c_p(T_3-T_2)={fmt(cp)}({fmt(T3)}-{fmt(T2)})={fmt(qin)}"
         exp_ratio = r / rc
+        extra_w = Metric("w_23", "w heat addition", R * (T3 - T2), "kJ/kg", rf"w_{{23}}=P_2(v_3-v_2)=R(T_3-T_2)={fmt(R)}({fmt(T3)}-{fmt(T2)})={fmt(R*(T3-T2))}")
 
     T4s = T3 * (1 / exp_ratio) ** (k - 1)
     T4 = T3 - ee * (T3 - T4s)
@@ -202,6 +203,8 @@ def _piston_case(kind: str, p: dict, g: IdealGas, ec: float, ee: float, real: bo
 
     qout = cv * (T4 - T1)
     wnet = qin - qout
+    if kind == "otto":
+        extra_w = None
     eta = wnet / qin
     mep = wnet / (v1 - v2)
     m = [
@@ -209,10 +212,14 @@ def _piston_case(kind: str, p: dict, g: IdealGas, ec: float, ee: float, real: bo
         Metric("w_net", "w net", wnet, "kJ/kg", rf"w_{{net}}=q_{{in}}-q_{{out}}={fmt(qin)}-{fmt(qout)}={fmt(wnet)}"),
         Metric("q_in", "q in", qin, "kJ/kg", qin_tx),
         Metric("q_out", "q out", qout, "kJ/kg", rf"q_{{out}}=c_v(T_4-T_1)={fmt(cv)}({fmt(T4)}-{fmt(T1)})={fmt(qout)}"),
+        Metric("w_c", "w compression", cv * (T2 - T1), "kJ/kg", rf"w_{{12}}=u_2-u_1=c_v(T_2-T_1)={fmt(cv)}({fmt(T2)}-{fmt(T1)})={fmt(cv*(T2-T1))}"),
+        Metric("w_t", "w expansion", cv * (T3 - T4), "kJ/kg", rf"w_{{34}}=u_3-u_4=c_v(T_3-T_4)={fmt(cv)}({fmt(T3)}-{fmt(T4)})={fmt(cv*(T3-T4))}"),
         Metric("mep", "MEP", mep, "kPa", rf"MEP=\frac{{w_{{net}}}}{{v_1-v_2}}=\frac{{{fmt(wnet)}}}{{{fmt(v1,5)}-{fmt(v2,5)}}}={fmt(mep)}\ kPa"),
         Metric("T_max", "T max", T3, "K", rf"T_{{max}}=T_3={fmt(T3)}\ K"),
         Metric("gas", "Gas", None, "", _gas_note(g)),
     ]
+    if extra_w:
+        m.append(extra_w)
     if not real:
         if kind == "otto":
             ef = 1 - r ** (1 - k)

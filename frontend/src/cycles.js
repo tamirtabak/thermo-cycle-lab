@@ -28,6 +28,22 @@ const scaleChoice = (fluid) => ({
   ],
 })
 
+export const FUEL_OPTIONS = [
+  { value: 'lng', label: 'Natural gas / LNG' },
+  { value: 'diesel', label: 'Diesel' },
+  { value: 'gasoline', label: 'Gasoline' },
+  { value: 'fueloil', label: 'Heavy fuel oil' },
+  { value: 'coal', label: 'Coal' },
+  { value: 'hydrogen', label: 'Hydrogen' },
+  { value: 'biomass', label: 'Wood pellets' },
+  { value: 'custom', label: 'Custom LHV' },
+]
+
+const fuelFields = [
+  { key: 'fuel', label: 'Fuel', options: FUEL_OPTIONS },
+  { key: 'LHV', label: 'LHV', unit: 'kJ/kg', optional: true, showIf: (i) => i.fuel === 'custom' },
+]
+
 const gasFields = [
   { key: 'gas', label: 'Gas', options: ['air', 'helium', 'argon', 'custom'] },
   { key: 'cp', label: 'cp', unit: 'kJ/kg·K', optional: true, showIf: (i) => i.gas === 'custom' },
@@ -56,10 +72,10 @@ export const CYCLES = {
       ],
       turbine: [{ key: 'eta_turbine', label: 'η turbine', unit: '–' }],
       condenser: [{ key: 'P_low', label: 'P', unit: 'kPa' }],
-      plant: [scaleChoice('steam'), { key: 'LHV', label: 'LHV fuel', unit: 'kJ/kg', optional: true }],
+      plant: [scaleChoice('steam'), ...fuelFields],
     },
-    defaults: { P_high: 10000, T_high: 550, P_low: 10, eta_pump: 0.8, eta_turbine: 0.85, eta_boiler: 0.9, scale: 'W_net', W_net: 100000, LHV: 42000 },
-    kpis: ['eta_th', 'w_net', 'q_in', 'bwr', 'm_dot', 'm_fuel'],
+    defaults: { P_high: 10000, T_high: 550, P_low: 10, eta_pump: 0.8, eta_turbine: 0.85, eta_boiler: 0.9, scale: 'W_net', W_net: 100000, fuel: 'lng', LHV: 42000 },
+    kpis: ['eta_th', 'w_net', 'q_in', 'bwr'],
   },
   brayton: {
     name: 'Brayton',
@@ -86,10 +102,10 @@ export const CYCLES = {
       ],
       turbine: [{ key: 'eta_t', label: 'η turbine', unit: '–' }],
       cooler: [],
-      plant: [...gasFields, scaleChoice('air'), { key: 'LHV', label: 'LHV fuel', unit: 'kJ/kg', optional: true }],
+      plant: [...gasFields, scaleChoice('air'), ...fuelFields],
     },
-    defaults: { P1: 100, T1: 300, rp: 10, T3: 1400, eta_c: 0.85, eta_t: 0.88, eta_comb: 0.98, gas: 'air', scale: 'W_net', W_net: 50000, LHV: 42000 },
-    kpis: ['eta_th', 'w_net', 'q_in', 'bwr', 'm_dot', 'm_fuel'],
+    defaults: { P1: 100, T1: 300, rp: 10, T3: 1400, eta_c: 0.85, eta_t: 0.88, eta_comb: 0.98, gas: 'air', scale: 'W_net', W_net: 50000, fuel: 'lng', LHV: 42000 },
+    kpis: ['eta_th', 'w_net', 'q_in', 'bwr'],
   },
   otto: {
     name: 'Otto',
@@ -116,10 +132,10 @@ export const CYCLES = {
       ] }],
       expansion: [{ key: 'eta_e', label: 'η exp.', unit: '–' }],
       exhaust: [],
-      plant: [...gasFields, { key: 'eta_comb', label: 'η comb.', unit: '–' }, scaleChoice('air'), { key: 'LHV', label: 'LHV fuel', unit: 'kJ/kg', optional: true }],
+      plant: [...gasFields, { key: 'eta_comb', label: 'η comb.', unit: '–' }, scaleChoice('air'), ...fuelFields],
     },
-    defaults: { P1: 100, T1: 300, r: 8, heatin: 'q_in', q_in: 1800, T3: 2500, eta_c: 1, eta_e: 1, eta_comb: 1, gas: 'air', scale: 'W_net', W_net: 100, LHV: 44000 },
-    kpis: ['eta_th', 'w_net', 'q_in', 'mep', 'T_max', 'm_fuel'],
+    defaults: { P1: 100, T1: 300, r: 8, heatin: 'q_in', q_in: 1800, T3: 2500, eta_c: 1, eta_e: 1, eta_comb: 1, gas: 'air', scale: 'W_net', W_net: 100, fuel: 'gasoline', LHV: 44000 },
+    kpis: ['eta_th', 'w_net', 'q_in', 'mep'],
   },
   diesel: {
     name: 'Diesel',
@@ -146,19 +162,19 @@ export const CYCLES = {
       ] }],
       expansion: [{ key: 'eta_e', label: 'η exp.', unit: '–' }],
       exhaust: [],
-      plant: [...gasFields, { key: 'eta_comb', label: 'η comb.', unit: '–' }, scaleChoice('air'), { key: 'LHV', label: 'LHV fuel', unit: 'kJ/kg', optional: true }],
+      plant: [...gasFields, { key: 'eta_comb', label: 'η comb.', unit: '–' }, scaleChoice('air'), ...fuelFields],
     },
-    defaults: { P1: 100, T1: 300, r: 18, heatin: 'rc', rc: 2, T3: 2000, eta_c: 1, eta_e: 1, eta_comb: 1, gas: 'air', scale: 'W_net', W_net: 100, LHV: 43000 },
-    kpis: ['eta_th', 'w_net', 'q_in', 'mep', 'T_max', 'm_fuel'],
+    defaults: { P1: 100, T1: 300, r: 18, heatin: 'rc', rc: 2, T3: 2000, eta_c: 1, eta_e: 1, eta_comb: 1, gas: 'air', scale: 'W_net', W_net: 100, fuel: 'diesel', LHV: 43000 },
+    kpis: ['eta_th', 'w_net', 'q_in', 'mep'],
   },
   refrigeration: {
     name: 'Refrigeration',
     fluid: 'R134a',
     nodes: [
       { role: 'compressor', type: 'compressor', x: 650, y: 250 },
-      { role: 'condenser', type: 'condenser', x: 400, y: 90 },
+      { role: 'condenser', type: 'condenser', x: 400, y: 105 },
       { role: 'valve', type: 'valve', x: 150, y: 250 },
-      { role: 'evaporator', type: 'evaporator', x: 400, y: 390 },
+      { role: 'evaporator', type: 'evaporator', x: 400, y: 365 },
     ],
     loop: ['compressor', 'condenser', 'valve', 'evaporator'],
     states: ['2', '3', '4', '1'],
@@ -186,7 +202,7 @@ export const CYCLES = {
       ] }],
     },
     defaults: { condset: 'P_cond', P_cond: 800, T_cond: 35, subcool: 0, evapset: 'P_evap', P_evap: 140, T_evap: -10, superheat: 0, eta_c: 0.8, loadset: 'Q_L', Q_L: 10, m_dot: 0.05 },
-    kpis: ['cop', 'q_L', 'w_c', 'q_H', 'm_dot', 'W_dot'],
+    kpis: ['cop', 'q_L', 'w_c', 'q_H'],
   },
 }
 

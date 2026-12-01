@@ -42,7 +42,24 @@ function route(a, b, mid) {
   return { d: `M${a.x} ${sy} V${b.y} H${ex}`, cx: a.x, cy: b.y }
 }
 
-export default function Canvas({ nodes, edges, setNodes, setEdges, selected, setSelected, badges, heatRoles, onDropType }) {
+// Arrow + value for the energy crossing a component boundary
+function EnergyTag({ en, top }) {
+  const cls = { heat_in: 'q-in', heat_out: 'q-out', work_out: 'w-out', work_in: 'w-in' }[en.kind]
+  if (en.kind === 'heat_in' || en.kind === 'heat_out') {
+    const above = top // draw on the outside of the loop
+    const inward = en.kind === 'heat_in'
+    const [y0, y1] = above ? [-34, -6] : [NH + 30, NH + 4]
+    const d = inward ? `M${NW / 2} ${y0} V${y1}` : `M${NW / 2} ${y1} V${y0}`
+    return (<g className={cls}><path d={d} markerEnd={`url(#arr-${cls})`} /><text x={NW / 2 + 8} y={above ? -22 : NH + 24}>{en.text}</text></g>)
+  }
+  if (en.kind === 'work_out')
+    return (<g className={cls}><path d={`M${NW - 14} ${NH + 4} V${NH + 30}`} markerEnd={`url(#arr-${cls})`} /><text x={NW - 6} y={NH + 24}>{en.text}</text></g>)
+  if (en.kind === 'work_in')
+    return (<g className={cls}><path d={`M${NW - 14} ${NH + 30} V${NH + 6}`} markerEnd={`url(#arr-${cls})`} /><text x={NW - 6} y={NH + 24}>{en.text}</text></g>)
+  return null
+}
+
+export default function Canvas({ nodes, edges, setNodes, setEdges, selected, setSelected, badges, energy, etaText, onDropType }) {
   const svgRef = useRef(null)
   const [drag, setDrag] = useState(null) // {id, ox, oy} | {link: fromId, x, y}
 
@@ -90,6 +107,11 @@ export default function Canvas({ nodes, edges, setNodes, setEdges, selected, set
         <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="var(--pipe)" />
         </marker>
+        {[['q-in', 'var(--hot)'], ['q-out', 'var(--cold)'], ['w-out', 'var(--work)'], ['w-in', 'var(--ink)']].map(([k, c]) => (
+          <marker key={k} id={`arr-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" fill={c} />
+          </marker>
+        ))}
       </defs>
       <rect width={W} height={H} fill="url(#grid)" />
 
@@ -114,7 +136,8 @@ export default function Canvas({ nodes, edges, setNodes, setEdges, selected, set
       })}
 
       {nodes.map((n) => {
-        const heat = heatRoles[n.id]
+        const en = energy[n.id]
+        const eta = etaText[n.id]
         return (
           <g
             key={n.id}
@@ -130,11 +153,8 @@ export default function Canvas({ nodes, edges, setNodes, setEdges, selected, set
             <rect width={NW} height={NH} rx="10" className="node-box" />
             <g transform="translate(18,6) scale(1.13)" className="node-icon">{ICONS[n.type]}</g>
             <text x={NW / 2} y={NH - 8} textAnchor="middle" className="node-label">{n.label || COMPONENTS[n.type].name}</text>
-            {heat && (
-              <text x={NW / 2} y={heat === 'in' ? -8 : NH + 18} textAnchor="middle" className={heat === 'in' ? 'q-in' : 'q-out'}>
-                {heat === 'in' ? 'Q in ↓' : 'Q out ↓'}
-              </text>
-            )}
+            {eta && <text x={2} y={-7} className="node-eta">{eta}</text>}
+            {en && <EnergyTag en={en} top={n.y < H / 2} />}
             <circle
               cx={NW - 1} cy={12} r="7" className="port"
               onPointerDown={(e) => {

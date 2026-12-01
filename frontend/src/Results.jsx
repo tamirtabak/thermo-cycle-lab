@@ -1,9 +1,13 @@
 import katex from 'katex'
 import { Fragment, useState } from 'react'
 
-export function Tex({ src }) {
-  const html = katex.renderToString(src || '', { displayMode: true, throwOnError: false, strict: false })
-  return <div className="tex" dangerouslySetInnerHTML={{ __html: html }} />
+export function Tex({ src, inline }) {
+  let s = src || ''
+  if (s.includes('\\\\') && !s.includes('\\begin')) s = '\\begin{gathered}' + s + '\\end{gathered}'
+  const html = katex.renderToString(s, { displayMode: !inline, throwOnError: false, strict: false })
+  return inline
+    ? <span className="tex-i" dangerouslySetInnerHTML={{ __html: html }} />
+    : <div className="tex" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 const COLS = [

@@ -3,6 +3,7 @@ import Canvas from './Canvas.jsx'
 import Chart from './Chart.jsx'
 import { Icon } from './Icons.jsx'
 import { Kpis, MoreMetrics, StateTable } from './Results.jsx'
+import { Fuels, Performance, Stages, fmtPower } from './Panels.jsx'
 import { COMPONENTS, CYCLES, matchTopology, templateGraph, toSolverInputs } from './cycles.js'
 import * as engine from './engine.js'
 
@@ -17,10 +18,9 @@ function Field({ f, inputs, set }) {
     return (
       <label className="fld">
         <span>{f.label}</span>
-        <select value={inputs[f.key]} onChange={(e) => set(f.key, e.target.value)}>
-          {f.options.map((o) => <option key={o}>{o}</option>)}
+        <select className="wide" value={inputs[f.key]} onChange={(e) => set(f.key, e.target.value)}>
+          {f.options.map((o) => (typeof o === 'string' ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
         </select>
-        <i />
       </label>
     )
   if (f.choice) {
@@ -93,14 +93,27 @@ export default function App() {
   }
 
   const badges = {}
-  const heatRoles = {}
+  const energy = {}
+  const etaText = {}
+  const caseNow = result ? result[view] : null
   if (topo.ok) {
     c.loop.forEach((role, i) => {
       const from = topo.roleToNode[role]
       const to = topo.roleToNode[c.loop[(i + 1) % c.loop.length]]
       badges[`${from}>${to}`] = c.states[i]
-      if (c.heat[role]) heatRoles[from] = c.heat[role]
+      const st = caseNow?.stages?.find((s) => s.role === role)
+      if (st && st.kind !== 'throttle') {
+        const sym = { heat_in: 'Q̇ in', heat_out: 'Q̇ out', work_out: 'Ẇ out', work_in: 'Ẇ in' }[st.kind]
+        energy[from] = { kind: st.kind, text: `${sym} ${st.power != null ? fmtPower(st.power) : st.value.toFixed(1) + ' kJ/kg'}` }
+      } else if (!caseNow && c.heat[role]) {
+        energy[from] = { kind: c.heat[role] === 'in' ? 'heat_in' : 'heat_out', text: c.heat[role] === 'in' ? 'Q̇ in' : 'Q̇ out' }
+      }
     })
+  }
+  for (const n of nodes) {
+    const role = roleOf(n.id)
+    const f = (c.fields[role] || []).find((x) => x.key.startsWith('eta'))
+    if (f && inputs[f.key] !== '' && inputs[f.key] != null) etaText[n.id] = `η ${view === 'ideal' && !f.key.match(/boiler|comb/) ? 1 : inputs[f.key]}`
   }
 
   const addNode = (type, x = 400, y = 230) => {
@@ -165,7 +178,7 @@ export default function App() {
         <div className="canvas">
           <Canvas
             nodes={nodes} edges={edges} setNodes={setNodes} setEdges={setEdges}
-            selected={selected} setSelected={setSelected} badges={badges} heatRoles={heatRoles}
+            selected={selected} setSelected={setSelected} badges={badges} energy={energy} etaText={etaText}
             onDropType={(t, x, y) => addNode(t, x, y)}
           />
           <div className={`canvas-msg${topo.ok ? '' : ' warn'}`}>
@@ -217,16 +230,25 @@ export default function App() {
                 <span className="hint">Click any value for its derivation</span>
               </div>
               <Kpis case={caseData} keys={c.kpis} />
+              <Stages stages={caseData.stages} />
+              <h3 className="ph">State table</h3>
               <StateTable case={caseData} tUnit={result.units.T} />
               <MoreMetrics case={caseData} skip={c.kpis} />
             </div>
-            <div className="chart">
-              <div className="seg">
-                <button className={chart === 'Ts' ? 'on' : ''} onClick={() => setChart('Ts')}>T–s</button>
-                <button className={chart === 'Ph' ? 'on' : ''} onClick={() => setChart('Ph')}>P–h</button>
+            <div className="right">
+              <div className="chart">
+                <div className="seg">
+                  <button className={chart === 'Ts' ? 'on' : ''} onClick={() => setChart('Ts')}>T–s</button>
+                  <button className={chart === 'Ph' ? 'on' : ''} onClick={() => setChart('Ph')}>P–h</button>
+                </div>
+                <Chart result={result} kind={chart} showIdeal />
+                <div className="legend"><i className="l-real" />real <i className="l-ideal" />ideal <i className="l-hot" />heat in <i className="l-cold" />heat out</div>
               </div>
-              <Chart result={result} kind={chart} showIdeal />
-              <div className="legend"><i className="l-real" />real <i className="l-ideal" />ideal <i className="l-hot" />heat in <i className="l-cold" />heat out</div>
+              <div className="panel">
+                <h2>Plant</h2>
+                <Performance plant={caseData.plant} stages={caseData.stages} cycle={cycle} />
+                {view === 'real' && <Fuels fuels={result.fuels} current={inputs.fuel} />}
+              </div>
             </div>
           </div>
         )}

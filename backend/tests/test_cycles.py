@@ -107,3 +107,35 @@ def test_every_value_has_steps():
 def test_bad_inputs(cyc, bad):
     with pytest.raises(InputError):
         solve(cyc, bad)
+
+
+# --- stages, plant panel, fuels, Carnot ------------------------------------
+@pytest.mark.parametrize("cyc", ["rankine", "brayton", "otto", "diesel"])
+def test_stage_energy_balance_and_carnot(cyc):
+    r = solve(cyc, {"W_net": 1000})
+    for case in ("ideal", "real"):
+        c = r[case]
+        sign = {"work_out": 1, "work_in": -1, "heat_in": 0, "heat_out": 0}
+        w = sum(sign[s["kind"]] * s["value"] for s in c["stages"])
+        if cyc == "diesel":
+            w += metric(c, "w_23")
+        q = sum((1 if s["kind"] == "heat_in" else -1) * s["value"] for s in c["stages"] if s["kind"].startswith("heat"))
+        assert close(w, q, rel=1e-6)
+        plant = {p["key"]: p["value"] for p in c["plant"]}
+        assert plant["eta_th"] < plant["eta_carnot"] < 1
+
+
+def test_fuel_choice_sets_lhv_and_compares():
+    r = solve("rankine", {"fuel": "hydrogen", "W_net": 100000, "eta_boiler": 0.9})
+    plant = {p["key"]: p["value"] for p in r["real"]["plant"]}
+    Q = plant["Q_dot_in"]
+    assert close(plant["m_fuel"], Q / (0.9 * 120000))
+    fuels = {f["key"]: f for f in r["fuels"]}
+    assert fuels["hydrogen"]["CO2_t_h"] == 0
+    assert fuels["coal"]["t_h"] > fuels["lng"]["t_h"]
+
+
+def test_refrigeration_carnot_cop():
+    r = solve("refrigeration", {"P_evap": 140, "P_cond": 800})
+    plant = {p["key"]: p["value"] for p in r["real"]["plant"]}
+    assert plant["cop"] < plant["cop_carnot"]
