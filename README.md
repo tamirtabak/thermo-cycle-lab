@@ -1,3 +1,60 @@
 # Thermo Cycle Lab
 
-Interactive thermodynamic cycle simulator for teaching: build a cycle from component icons, enter the minimum inputs, and get the full state table (P, T, x, v, h, s) for the ideal and real cycle, with a hidden LaTeX derivation behind every number.
+Interactive thermodynamic cycle simulator for teaching. Build a cycle from component icons, enter the minimum inputs, and get the full state table (P, T, x, v, h, s) for the **ideal and real** cycle, with a hidden LaTeX derivation behind every number.
+
+**v1 cycles:** simple Rankine (water), Brayton, Otto, Diesel (air-standard, selectable gas) and vapour-compression refrigeration (R134a).
+
+## Run it
+
+```bash
+# 1. Python solver + API
+cd backend
+pip install -r requirements.txt
+pytest -q                       # regression tests
+
+# 2. Front end
+cd ../frontend
+npm install
+npm run build                   # builds frontend/dist
+
+# 3. Serve both on http://localhost:8000
+cd ../backend
+uvicorn api:app --port 8000
+```
+
+For front-end development, run `uvicorn api:app --reload --port 8000` in `backend/` and `npm run dev` in `frontend/` (Vite proxies `/api`).
+
+**No server?** `frontend/dist` also works as a static site: when `/api` is missing, the app loads the same Python solver into the browser with Pyodide (which ships CoolProp) from the jsDelivr CDN.
+
+## Using it
+
+- Pick a cycle tab. The standard flow sheet loads with numbered state points on the pipes.
+- Click a component to edit its inputs; click empty canvas to see all inputs. Results update as you type.
+- Drag parts from the palette, drag them around, and drag a part's ● handle onto another part to connect it. `Delete` removes the selected part or pipe. **Reset** restores the standard cycle.
+- Toggle **Real / Ideal**. Isentropic states (2s, 4s) are greyed.
+- Click any table value, KPI or result row to see its derivation.
+
+## Layout
+
+```
+backend/thermo/core.py            State, Metric, result containers, fuel/power sizing
+backend/thermo/fluids.py          CoolProp wrapper (water, R134a) + constant-cp ideal gas
+backend/thermo/cycles/*.py        one solver per cycle; every value records its LaTeX step
+backend/api.py                    FastAPI: POST /api/solve {cycle, inputs}
+backend/tests/                    regression tests (course examples, Cengel, table checks)
+data/tables/                      course PDF tables extracted to CSV (tools/extract_tables.py)
+frontend/src/cycles.js            cycle templates: parts, pipes, state numbers, input fields
+frontend/src/Canvas.jsx           drag-and-drop flow sheet
+frontend/src/Results.jsx          KPIs, state table, LaTeX steps (KaTeX)
+frontend/src/Chart.jsx            T-s and P-h diagrams with saturation dome
+```
+
+## Property data
+
+- **Water:** CoolProp IAPWS-95. Checked against the course steam tables (`data/tables`): saturation within 0.6 %, superheated within 0.4 %. The check found three misprints in the PDF superheated table (listed in `backend/tests/test_tables_vs_coolprop.py`).
+- **R134a:** CoolProp with the ASHRAE reference state, so h and s match the Cengel tables (h = s = 0 for saturated liquid at −40 °C).
+- **Gas cycles:** cold-air standard, constant cp and k; s is relative to 298.15 K and 100 kPa.
+
+## Roadmap
+
+v2: reheat and multistage turbines, open and closed feedwater heaters with automatic bleed fractions, regenerators, Brayton-Rankine combined cycle with HRSG, automatic solving of any drawn topology.
